@@ -160,7 +160,7 @@ public class AuthService : IAuthService
         {
             _logger.LogWarning(
                 "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
-                "Login", "Failed", "InactiveAccount", user.UserId, user.UserId, DateTime.UtcNow);
+                "Login", "Failed", "InactiveAccount", null, user.UserId, DateTime.UtcNow);
             return null;
         }
 
@@ -169,7 +169,7 @@ public class AuthService : IAuthService
         {
             _logger.LogWarning(
                 "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
-                "Login", "Failed", "InvalidCredentials", user.UserId, user.UserId, DateTime.UtcNow);
+                "Login", "Failed", "InvalidCredentials", null, user.UserId, DateTime.UtcNow);
             return null;
         }
 
@@ -184,7 +184,7 @@ public class AuthService : IAuthService
         {
             _logger.LogWarning(
                 "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
-                "Login", "Failed", "EmailNotVerified", user.UserId, user.UserId, DateTime.UtcNow);
+                "Login", "Failed", "EmailNotVerified", null, user.UserId, DateTime.UtcNow);
             return null;
         }
 
