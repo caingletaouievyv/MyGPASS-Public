@@ -9,11 +9,13 @@ public class BookingService : IBookingService
 {
     private readonly MyGPASSDbContext _dbContext;
     private readonly IPaymentService _paymentService;
+    private readonly ILogger<BookingService> _logger;
 
-    public BookingService(MyGPASSDbContext dbContext, IPaymentService paymentService)
+    public BookingService(MyGPASSDbContext dbContext, IPaymentService paymentService, ILogger<BookingService> logger)
     {
         _dbContext = dbContext;
         _paymentService = paymentService;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<BookingResponseDto>> GetBookingsAsync()
@@ -167,6 +169,10 @@ public class BookingService : IBookingService
         var merchantTransId = $"GTI-{Guid.NewGuid():N}";
 
         var payment = await _paymentService.CreatePaymentAsync(booking.BookingId, totalAmount, merchantTransId);
+
+        _logger.LogInformation(
+            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetBookingId={TargetBookingId} PaymentId={PaymentId} Utc={UtcNow}",
+            "CreateBooking", "Success", "BookingCreated", userId, booking.BookingId, payment.PaymentId, DateTime.UtcNow);
 
         var response = MapBooking(booking);
         response.PaymentId = payment.PaymentId;
