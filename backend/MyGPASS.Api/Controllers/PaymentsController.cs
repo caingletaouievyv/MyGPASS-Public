@@ -32,7 +32,9 @@ public class PaymentsController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<PaymentResponseDto>> ConfirmPayment(long paymentId)
     {
-        var payment = await _paymentService.ConfirmPaymentAsync(paymentId);
+        var actorUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        long? actorUserId = long.TryParse(actorUserIdClaim, out var parsedActorUserId) ? parsedActorUserId : null;
+        var payment = await _paymentService.ConfirmPaymentAsync(paymentId, actorUserId);
         return Ok(payment);
     }
 
