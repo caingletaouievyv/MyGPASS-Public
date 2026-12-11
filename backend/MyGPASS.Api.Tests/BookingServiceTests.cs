@@ -6,6 +6,7 @@ using MyGPASS.Api.Models.Schedule;
 using MyGPASS.Api.Services;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace MyGPASS.Api.Tests;
@@ -17,7 +18,7 @@ public class BookingServiceTests
     {
         await using var context = CreateContext();
         var paymentService = new FakePaymentService();
-        var service = new BookingService(context, paymentService);
+        var service = new BookingService(context, paymentService, NullLogger<BookingService>.Instance);
         var origin = new Port { Name = "Manila" };
         var destination = new Port { Name = "Cebu" };
         var shippingLine = new ShippingLine { Name = "Globalport" };
@@ -58,7 +59,7 @@ public class BookingServiceTests
     {
         await using var context = CreateContext();
         var paymentService = new FakePaymentService();
-        var service = new BookingService(context, paymentService);
+        var service = new BookingService(context, paymentService, NullLogger<BookingService>.Instance);
         var origin = new Port { Name = "Manila" };
         var destination = new Port { Name = "Cebu" };
         var shippingLine = new ShippingLine { Name = "Globalport" };
@@ -97,7 +98,7 @@ public class BookingServiceTests
     {
         await using var context = CreateContext();
         var paymentService = new FakePaymentService();
-        var service = new BookingService(context, paymentService);
+        var service = new BookingService(context, paymentService, NullLogger<BookingService>.Instance);
         var origin = new Port { Name = "Manila" };
         var destination = new Port { Name = "Cebu" };
         var shippingLine = new ShippingLine { Name = "Globalport" };
@@ -135,7 +136,7 @@ public class BookingServiceTests
     public async Task CreateBookingAsync_RejectsInvalidVesselVisit()
     {
         await using var context = CreateContext();
-        var service = new BookingService(context, new FakePaymentService());
+        var service = new BookingService(context, new FakePaymentService(), NullLogger<BookingService>.Instance);
 
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateBookingAsync(7, new BookingCreateRequestDto
         {
@@ -152,7 +153,7 @@ public class BookingServiceTests
     public async Task CreateBookingAsync_RejectsRouteVesselVisitMismatch()
     {
         await using var context = CreateContext();
-        var service = new BookingService(context, new FakePaymentService());
+        var service = new BookingService(context, new FakePaymentService(), NullLogger<BookingService>.Instance);
         var visitOrigin = new Port { Name = "Manila" };
         var visitDestination = new Port { Name = "Cebu" };
         var requestedOrigin = new Port { Name = "Davao" };
@@ -189,7 +190,7 @@ public class BookingServiceTests
     {
         await using var context = CreateContext();
         var paymentService = new FakePaymentService();
-        var service = new BookingService(context, paymentService);
+        var service = new BookingService(context, paymentService, NullLogger<BookingService>.Instance);
         var origin = new Port { Name = "Manila" };
         var destination = new Port { Name = "Cebu" };
         var shippingLine = new ShippingLine { Name = "Globalport" };
@@ -230,7 +231,7 @@ public class BookingServiceTests
     public async Task CreateGuestBookingAsync_DerivesTokenExpirationFromTrustedVesselVisitTime()
     {
         await using var context = CreateContext();
-        var service = new BookingService(context, new FakePaymentService());
+        var service = new BookingService(context, new FakePaymentService(), NullLogger<BookingService>.Instance);
         var origin = new Port { Name = "Manila" };
         var destination = new Port { Name = "Cebu" };
         var shippingLine = new ShippingLine { Name = "Globalport" };
@@ -276,7 +277,7 @@ public class BookingServiceTests
             new Booking { UserId = null, BookingReference = "B-GUEST", Status = "Confirmed", PassengerCount = 1 });
         await context.SaveChangesAsync();
 
-        var result = await new BookingService(context, new FakePaymentService()).GetBookingsForUserAsync(7);
+        var result = await new BookingService(context, new FakePaymentService(), NullLogger<BookingService>.Instance).GetBookingsForUserAsync(7);
 
         Assert.Single(result);
         Assert.Equal("B-USER", result[0].BookingReference);
@@ -314,7 +315,7 @@ public class BookingServiceTests
             });
         }
 
-        public Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId)
+        public Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId, long? actorUserId = null)
             => throw new NotImplementedException();
 
         public Task<PaymentResponseDto> ConfirmPaymentForUserAsync(long userId, long paymentId)
