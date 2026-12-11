@@ -2,6 +2,7 @@ using MyGPASS.Api.Data;
 using MyGPASS.Api.Models;
 using MyGPASS.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace MyGPASS.Api.Tests;
@@ -614,7 +615,7 @@ public class PaymentServiceTests
 
     private static PaymentService CreatePaymentService(MyGPASSDbContext context)
     {
-        return new PaymentService(context, new QRCodeService(context));
+        return new PaymentService(context, new QRCodeService(context), NullLogger<PaymentService>.Instance);
     }
 
     private static MyGPASSDbContext CreateContext()
