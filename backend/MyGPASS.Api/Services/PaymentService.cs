@@ -10,11 +10,13 @@ public class PaymentService : IPaymentService
 {
     private readonly MyGPASSDbContext _dbContext;
     private readonly IQRCodeService _qrCodeService;
+    private readonly ILogger<PaymentService> _logger;
 
-    public PaymentService(MyGPASSDbContext dbContext, IQRCodeService qrCodeService)
+    public PaymentService(MyGPASSDbContext dbContext, IQRCodeService qrCodeService, ILogger<PaymentService> logger)
     {
         _dbContext = dbContext;
         _qrCodeService = qrCodeService;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<PaymentResponseDto>> GetPaymentsAsync()
@@ -64,22 +66,31 @@ public class PaymentService : IPaymentService
         return MapPayment(payment);
     }
 
-    public async Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId)
+    public async Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId, long? actorUserId = null)
     {
         var payment = await LoadPaymentAsync(paymentId);
         if (payment == null)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "Failed", "PaymentNotFound", actorUserId, paymentId, null, DateTime.UtcNow);
             throw new ArgumentException("Payment was not found.");
         }
 
         if (payment.PaymentStatus == "PAID")
         {
             await _qrCodeService.EnsureQRCodesAsync(payment.BookingId);
+            _logger.LogInformation(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "AlreadyPaid", "IdempotentConfirmation", actorUserId, payment.PaymentId, payment.BookingId, DateTime.UtcNow);
             return MapPayment(payment);
         }
 
         if (payment.PaymentStatus != "INIT" || payment.Booking.Status != "Pending")
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "Failed", "InvalidPaymentState", actorUserId, payment.PaymentId, payment.BookingId, DateTime.UtcNow);
             throw new InvalidOperationException("Payment is not in a confirmable state.");
         }
 
@@ -117,10 +128,17 @@ public class PaymentService : IPaymentService
             payment = await LoadPaymentAsync(paymentId);
             if (payment?.PaymentStatus != "PAID")
             {
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                    "ConfirmPayment", "Failed", "ConcurrencyConflict", actorUserId, paymentId, null, DateTime.UtcNow);
                 throw;
             }
 
             await _qrCodeService.EnsureQRCodesAsync(payment.BookingId);
+            _logger.LogInformation(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "AlreadyPaid", "ConcurrentConfirmation", actorUserId, payment.PaymentId, payment.BookingId, DateTime.UtcNow);
+            return MapPayment(payment);
         }
         finally
         {
@@ -129,6 +147,10 @@ public class PaymentService : IPaymentService
                 await transaction.DisposeAsync();
             }
         }
+
+        _logger.LogInformation(
+            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+            "ConfirmPayment", "Success", "PaymentConfirmed", actorUserId, payment.PaymentId, payment.BookingId, DateTime.UtcNow);
 
         return MapPayment(payment);
     }
@@ -146,15 +168,21 @@ public class PaymentService : IPaymentService
 
         if (payment == null)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "Failed", "PaymentNotFound", userId, paymentId, null, DateTime.UtcNow);
             throw new ArgumentException("Payment was not found.");
         }
 
         if (payment.Booking.UserId != userId)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "Failed", "UnauthorizedAccess", userId, paymentId, payment.BookingId, DateTime.UtcNow);
             throw new UnauthorizedAccessException("Payment does not belong to the current user.");
         }
 
-        return await ConfirmPaymentAsync(paymentId);
+        return await ConfirmPaymentAsync(paymentId, userId);
     }
 
     public async Task<PaymentResponseDto> ConfirmPaymentForGuestAsync(long paymentId, string guestAccessToken)
@@ -168,6 +196,9 @@ public class PaymentService : IPaymentService
             payment.Booking.GuestAccessTokenRevokedAt != null ||
             (payment.Booking.GuestAccessTokenExpiresAt.HasValue && payment.Booking.GuestAccessTokenExpiresAt <= DateTime.UtcNow))
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
+                "ConfirmPayment", "Failed", "GuestAccessDenied", null, paymentId, null, DateTime.UtcNow);
             throw new ArgumentException("Guest payment was not found.");
         }
 
