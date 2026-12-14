@@ -50,9 +50,11 @@ public class EmailService : IEmailService
             _logger.LogInformation("Email sent successfully");
             return true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Failed to send email");
+            _logger.LogError(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                "SendEmail", "Failed", "UnexpectedError", DateTime.UtcNow);
             return false;
         }
     }
