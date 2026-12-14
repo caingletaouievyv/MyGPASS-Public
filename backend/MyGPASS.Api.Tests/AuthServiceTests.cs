@@ -386,16 +386,13 @@ public class AuthServiceTests
 
     private sealed class FakePaymentService : IPaymentService
     {
-        public Task<IReadOnlyList<PaymentResponseDto>> GetPaymentsAsync()
-            => Task.FromResult<IReadOnlyList<PaymentResponseDto>>([]);
-
         public Task<PaymentResponseDto> CreatePaymentAsync(
             long bookingId,
             decimal amount,
             string merchantTransId)
             => throw new NotImplementedException();
 
-        public Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId)
+        public Task<PaymentResponseDto> ConfirmPaymentAsync(long paymentId, long? actorUserId = null)
             => throw new NotImplementedException();
 
         public Task<PaymentResponseDto> ConfirmPaymentForUserAsync(long userId, long paymentId)

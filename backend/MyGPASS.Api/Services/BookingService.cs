@@ -18,21 +18,6 @@ public class BookingService : IBookingService
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<BookingResponseDto>> GetBookingsAsync()
-    {
-        return await _dbContext.Bookings
-            .AsNoTracking()
-            .Include(booking => booking.OriginPort)
-            .Include(booking => booking.DestinationPort)
-            .Include(booking => booking.ShippingLine)
-            .Include(booking => booking.VesselVisit)
-                .ThenInclude(vesselVisit => vesselVisit!.Vessel)
-            .Include(booking => booking.Payments)
-            .OrderByDescending(booking => booking.CreatedAt)
-            .Select(booking => MapBooking(booking))
-            .ToListAsync();
-    }
-
     public async Task<IReadOnlyList<BookingResponseDto>> GetBookingsForUserAsync(long userId)
     {
         return await _dbContext.Bookings
