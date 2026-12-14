@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { App } from './app';
 import { routes } from './app.routes';
+import { authGuard } from './features/auth/auth.guard';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -58,7 +59,13 @@ describe('App', () => {
   });
 
   it('excludes admin maintenance routes from the public VAPT snapshot', () => {
+    const guards = routes.flatMap((route) => [
+      ...(route.canActivate ?? []),
+      ...(route.children ?? []).flatMap((child) => child.canActivate ?? [])
+    ]);
+
     expect(routes.some((route) => route.path === 'admin')).toBe(false);
+    expect(guards.every((guard) => guard === authGuard)).toBe(true);
   });
 
   it('should render the registration route', async () => {

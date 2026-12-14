@@ -1,5 +1,4 @@
 using MyGPASS.Api.DTOs.QRCodes;
-using MyGPASS.Api.Security;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,15 +16,6 @@ public class QRCodesController : ControllerBase
     public QRCodesController(IQRCodeService qrCodeService)
     {
         _qrCodeService = qrCodeService;
-    }
-
-    [HttpGet]
-    [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<IReadOnlyList<QRCodeResponseDto>>> GetQRCodes()
-    {
-        var qrCodes = await _qrCodeService.GetQRCodesAsync();
-
-        return Ok(qrCodes);
     }
 
     [HttpGet("booking/{bookingId:long}")]

@@ -296,9 +296,6 @@ public class BookingServiceTests
     {
         public long BookingId { get; private set; }
 
-        public Task<IReadOnlyList<PaymentResponseDto>> GetPaymentsAsync()
-            => Task.FromResult<IReadOnlyList<PaymentResponseDto>>([]);
-
         public Task<PaymentResponseDto> CreatePaymentAsync(long bookingId, decimal amount, string merchantTransId)
         {
             BookingId = bookingId;

@@ -21,7 +21,6 @@ export class AuthService {
     return [user?.firstName, user?.lastName].filter((name): name is string => !!name?.trim()).join(' ');
   });
   readonly isAuthenticated = computed(() => this.isTokenValid(this.token()));
-  readonly isAdministrator = computed(() => this.currentUser()?.role === 'Admin');
 
   constructor() {
     if (this.token() && !this.isTokenValid(this.token())) {

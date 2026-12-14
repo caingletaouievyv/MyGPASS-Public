@@ -1,3 +1,4 @@
+using MyGPASS.Api.Data;
 using MyGPASS.Api.Services;
 using MyGPASS.Api.Services.Interfaces;
 using MyGPASS.Api.Models;
@@ -11,13 +12,11 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IApplicationSettingsService, ApplicationSettingsService>();
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-        services.AddScoped<IUserService, UserService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IQRCodeService, QRCodeService>();
-        services.AddScoped<IScanLogService, ScanLogService>();
 
         services.AddScoped<IPortService, PortService>();
         services.AddScoped<IShippingLineService, ShippingLineService>();

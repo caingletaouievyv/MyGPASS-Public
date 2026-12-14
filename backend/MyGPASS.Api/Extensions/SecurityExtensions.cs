@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using MyGPASS.Api.Data;
-using MyGPASS.Api.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -65,10 +64,6 @@ public static class SecurityExtensions
             options.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build();
-
-            options.AddPolicy(
-                Roles.Admin,
-                policy => policy.RequireRole(Roles.Admin));
         });
 
         services.AddCors(options =>
@@ -194,15 +189,13 @@ public static class SecurityExtensions
         }
 
         var dbContext = context.HttpContext.RequestServices.GetRequiredService<MyGPASSDbContext>();
-        var currentUser = await dbContext.Users
+        var isActive = await dbContext.Users
             .AsNoTracking()
             .Where(user => user.UserId == userId)
-            .Select(user => new { user.IsActive, user.Role })
+            .Select(user => (bool?)user.IsActive)
             .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
-        var tokenRole = context.Principal?.FindFirstValue(ClaimTypes.Role);
-        if (currentUser is null || !currentUser.IsActive ||
-            !string.Equals(currentUser.Role, tokenRole, StringComparison.Ordinal))
+        if (isActive is not true)
         {
             context.Fail("Invalid token.");
         }

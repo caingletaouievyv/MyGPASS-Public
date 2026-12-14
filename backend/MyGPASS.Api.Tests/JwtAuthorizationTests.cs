@@ -45,26 +45,32 @@ public class JwtAuthorizationTests
     }
 
     [Fact]
-    public async Task AdminAuthorizationPolicy_RequiresAdminRole()
+    public async Task ActiveUserToken_IsValidWithoutRoleClaimOrRoleColumn()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context, 102, "Admin", true);
+
+        Assert.Null(context.Model.FindEntityType(typeof(User))!.FindProperty(nameof(User.Role)));
+
+        var result = await ValidateTokenAsync(context, user);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task AdminAuthorizationPolicy_IsNotRegistered()
     {
         await using var context = CreateContext();
         await using var provider = CreateSecurityProvider(context);
-        var authorizationService = provider.GetRequiredService<IAuthorizationService>();
-        var userPrincipal = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Role, Roles.User)],
-            JwtBearerDefaults.AuthenticationScheme));
-        var adminPrincipal = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Role, Roles.Admin)],
-            JwtBearerDefaults.AuthenticationScheme));
+        var policyProvider = provider.GetRequiredService<IAuthorizationPolicyProvider>();
 
-        Assert.False((await authorizationService.AuthorizeAsync(userPrincipal, Roles.Admin)).Succeeded);
-        Assert.True((await authorizationService.AuthorizeAsync(adminPrincipal, Roles.Admin)).Succeeded);
+        Assert.Null(await policyProvider.GetPolicyAsync(Roles.Admin));
     }
 
     private static async Task<AuthenticateResult?> ValidateTokenAsync(
         MyGPASSDbContext context,
         User user,
-        string tokenRole)
+        string? tokenRole = null)
     {
         await using var provider = CreateSecurityProvider(context);
         var options = provider
@@ -75,13 +81,18 @@ public class JwtAuthorizationTests
             JwtBearerDefaults.AuthenticationScheme,
             JwtBearerDefaults.AuthenticationScheme,
             typeof(JwtBearerHandler));
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.UserId.ToString())
+        };
+        if (tokenRole is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, tokenRole));
+        }
+
         var validationContext = new TokenValidatedContext(httpContext, scheme, options)
         {
-            Principal = new ClaimsPrincipal(new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                new Claim(ClaimTypes.Role, tokenRole)
-            ], JwtBearerDefaults.AuthenticationScheme))
+            Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, JwtBearerDefaults.AuthenticationScheme))
         };
 
         await options.Events.TokenValidated(validationContext);

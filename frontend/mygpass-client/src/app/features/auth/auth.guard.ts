@@ -11,16 +11,3 @@ export const authGuard: CanActivateFn = (_, state) => {
     ? true
     : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
-
-export const adminGuard: CanActivateFn = (_, state) => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
-
-  if (!authService.isAuthenticated()) {
-    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-  }
-
-  return authService.isAdministrator()
-    ? true
-    : router.createUrlTree(['/booking/route']);
-};

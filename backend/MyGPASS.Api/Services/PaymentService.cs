@@ -19,28 +19,6 @@ public class PaymentService : IPaymentService
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<PaymentResponseDto>> GetPaymentsAsync()
-    {
-        return await _dbContext.Payments
-            .AsNoTracking()
-            .Select(payment => new PaymentResponseDto
-            {
-                PaymentId = payment.PaymentId,
-                BookingId = payment.BookingId,
-                MerchantTransId = payment.MerchantTransId,
-                AcquirementId = payment.AcquirementId,
-                TransactionId = payment.TransactionId,
-                Amount = payment.Amount,
-                Currency = payment.Currency,
-                PaymentStatus = payment.PaymentStatus,
-                CheckoutUrl = payment.CheckoutUrl,
-                PaidAt = payment.PaidAt,
-                CreatedAt = payment.CreatedAt,
-                UpdatedAt = payment.UpdatedAt
-            })
-            .ToListAsync();
-    }
-
     public async Task<PaymentResponseDto> CreatePaymentAsync(long bookingId, decimal amount, string merchantTransId)
     {
         var now = DateTime.UtcNow;
@@ -174,12 +152,12 @@ public class PaymentService : IPaymentService
             throw new ArgumentException("Payment was not found.");
         }
 
-        if (payment.Booking.UserId != userId)
+        if (payment.Booking?.UserId != userId)
         {
             _logger.LogWarning(
                 "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} PaymentId={PaymentId} BookingId={BookingId} Utc={UtcNow}",
                 "ConfirmPayment", "Failed", "UnauthorizedAccess", userId, paymentId, payment.BookingId, DateTime.UtcNow);
-            throw new UnauthorizedAccessException("Payment does not belong to the current user.");
+            throw new ArgumentException("Payment was not found.");
         }
 
         return await ConfirmPaymentAsync(paymentId, userId);

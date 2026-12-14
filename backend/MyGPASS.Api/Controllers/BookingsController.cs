@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using MyGPASS.Api.DTOs.Bookings;
 using MyGPASS.Api.Extensions;
-using MyGPASS.Api.Security;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,25 +14,10 @@ namespace MyGPASS.Api.Controllers;
 public class BookingsController : ControllerBase
 {
     private readonly IBookingService _bookingService;
-    private readonly ILogger<BookingsController> _logger;
 
-    public BookingsController(IBookingService bookingService, ILogger<BookingsController> logger)
+    public BookingsController(IBookingService bookingService)
     {
         _bookingService = bookingService;
-        _logger = logger;
-    }
-
-    [HttpGet]
-    [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<IReadOnlyList<BookingResponseDto>>> GetBookings()
-    {
-        var bookings = await _bookingService.GetBookingsAsync();
-        var actorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        _logger.LogInformation(
-            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetId={TargetId} Utc={UtcNow}",
-            "ListBookings", "Success", "AuthorizedAccess", actorUserId, null, DateTime.UtcNow);
-
-        return Ok(bookings);
     }
 
     [HttpGet("mine")]
