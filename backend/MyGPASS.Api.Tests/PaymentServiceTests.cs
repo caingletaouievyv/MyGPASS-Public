@@ -1,7 +1,12 @@
+using System.Security.Claims;
+using MyGPASS.Api.Controllers;
 using MyGPASS.Api.Data;
 using MyGPASS.Api.Models;
 using MyGPASS.Api.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace MyGPASS.Api.Tests;
@@ -347,11 +352,71 @@ public class PaymentServiceTests
         context.Payments.Add(payment);
         await context.SaveChangesAsync();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
             () => CreatePaymentService(context).ConfirmPaymentForUserAsync(42, payment.PaymentId));
 
+        Assert.Equal("Payment was not found.", exception.Message);
         Assert.Equal("INIT", (await context.Payments.SingleAsync()).PaymentStatus);
         Assert.Equal(0, await context.QRCodes.CountAsync());
+    }
+
+    [Fact]
+    public async Task DemoConfirmPayment_ReturnsNotFoundForAnotherUsersPayment()
+    {
+        await using var context = CreateContext();
+        var booking = new Booking
+        {
+            BookingReference = "B-OTHER-USER-HTTP",
+            Status = "Pending",
+            UserId = 84,
+            PassengerCount = 1,
+            TotalAmount = 31m,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        var payment = new Payment
+        {
+            Booking = booking,
+            MerchantTransId = "GTI-OTHER-USER-HTTP",
+            Amount = 31m,
+            Currency = "PHP",
+            PaymentStatus = "INIT",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        context.Payments.Add(payment);
+        await context.SaveChangesAsync();
+
+        var controller = new PaymentsController(CreatePaymentService(context))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, "42")],
+                        "Test"))
+                }
+            }
+        };
+
+        var result = await controller.DemoConfirmPayment(payment.PaymentId);
+
+        Assert.IsType<NotFoundResult>(result.Result);
+        Assert.Equal("INIT", (await context.Payments.SingleAsync()).PaymentStatus);
+        Assert.Equal(0, await context.QRCodes.CountAsync());
+    }
+
+    [Fact]
+    public async Task ConfirmPaymentForUserAsync_RejectsMissingPayment()
+    {
+        await using var context = CreateContext();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => CreatePaymentService(context).ConfirmPaymentForUserAsync(42, 999));
+
+        Assert.Equal("Payment was not found.", exception.Message);
+        Assert.Equal(0, await context.Payments.CountAsync());
     }
 
     [Fact]
@@ -614,7 +679,7 @@ public class PaymentServiceTests
 
     private static PaymentService CreatePaymentService(MyGPASSDbContext context)
     {
-        return new PaymentService(context, new QRCodeService(context));
+        return new PaymentService(context, new QRCodeService(context), NullLogger<PaymentService>.Instance);
     }
 
     private static MyGPASSDbContext CreateContext()

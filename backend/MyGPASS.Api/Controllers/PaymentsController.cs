@@ -1,5 +1,4 @@
 using MyGPASS.Api.DTOs.Payments;
-using MyGPASS.Api.Security;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,23 +18,6 @@ public class PaymentsController : ControllerBase
         _paymentService = paymentService;
     }
 
-    [HttpGet]
-    [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<IReadOnlyList<PaymentResponseDto>>> GetPayments()
-    {
-        var payments = await _paymentService.GetPaymentsAsync();
-
-        return Ok(payments);
-    }
-
-    [HttpPost("{paymentId:long}/confirm")]
-    [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<PaymentResponseDto>> ConfirmPayment(long paymentId)
-    {
-        var payment = await _paymentService.ConfirmPaymentAsync(paymentId);
-        return Ok(payment);
-    }
-
     [HttpPost("{paymentId:long}/demo-confirm")]
     public async Task<ActionResult<PaymentResponseDto>> DemoConfirmPayment(long paymentId)
     {
@@ -53,10 +35,6 @@ public class PaymentsController : ControllerBase
         catch (ArgumentException)
         {
             return NotFound();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
         }
     }
 

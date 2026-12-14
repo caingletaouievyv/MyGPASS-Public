@@ -16,25 +16,6 @@ public class QRCodeService : IQRCodeService
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<QRCodeResponseDto>> GetQRCodesAsync()
-    {
-        return await _dbContext.QRCodes
-            .AsNoTracking()
-            .OrderBy(qr => qr.BookingId)
-            .ThenBy(qr => qr.PassengerNumber)
-            .Select(qr => new QRCodeResponseDto
-            {
-                QRCodeId = qr.QRCodeId,
-                BookingId = qr.BookingId,
-                PassengerNumber = qr.PassengerNumber,
-                QRCodeValue = qr.QRCodeValue,
-                Status = qr.Status,
-                CreatedAt = qr.CreatedAt,
-                ExpiresAt = qr.ExpiresAt
-            })
-            .ToListAsync();
-    }
-
     public async Task<IReadOnlyList<QRCodeResponseDto>> EnsureQRCodesAsync(long bookingId)
     {
         var booking = await _dbContext.Bookings

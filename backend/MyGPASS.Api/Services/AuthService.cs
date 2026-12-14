@@ -53,6 +53,9 @@ public class AuthService : IAuthService
 
         if (existingUser is not null)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "Register", "Failed", "DuplicateAccount", null, existingUser.UserId, DateTime.UtcNow);
             throw new InvalidOperationException(
                 "A user with that email or mobile number already exists.");
         }
@@ -114,6 +117,10 @@ public class AuthService : IAuthService
             _logger.LogWarning("Failed to send verification email to user {UserId}", user.UserId);
         }
 
+        _logger.LogInformation(
+            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+            "Register", "Success", "UserCreated", user.UserId, user.UserId, DateTime.UtcNow);
+
         return new UserResponseDto
         {
             UserId = user.UserId,
@@ -141,14 +148,28 @@ public class AuthService : IAuthService
         var mobileNumber = request.MobileNumber.Trim();
         var user = await GetUserByMobileNumberAsync(mobileNumber);
 
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "Login", "Failed", "InvalidCredentials", null, null, DateTime.UtcNow);
+            return null;
+        }
+
+        if (!user.IsActive)
+        {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "Login", "Failed", "InactiveAccount", user.UserId, user.UserId, DateTime.UtcNow);
             return null;
         }
 
         var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (verification == PasswordVerificationResult.Failed)
         {
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "Login", "Failed", "InvalidCredentials", user.UserId, user.UserId, DateTime.UtcNow);
             return null;
         }
 
@@ -161,7 +182,9 @@ public class AuthService : IAuthService
 
         if (!user.IsEmailVerified)
         {
-            _logger.LogWarning("Blocked login for unverified user {UserId}", user.UserId);
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "Login", "Failed", "EmailNotVerified", user.UserId, user.UserId, DateTime.UtcNow);
             return null;
         }
 
@@ -184,6 +207,10 @@ public class AuthService : IAuthService
             claims: claims,
             expires: expiresAt,
             signingCredentials: credentials);
+
+        _logger.LogInformation(
+            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+            "Login", "Success", "Authenticated", user.UserId, user.UserId, DateTime.UtcNow);
 
         return new AuthResponseDto
         {

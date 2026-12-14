@@ -16,7 +16,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IQRCodeService, QRCodeService>();
-        services.AddScoped<IScanLogService, ScanLogService>();
 
         services.AddScoped<IPortService, PortService>();
         services.AddScoped<IShippingLineService, ShippingLineService>();

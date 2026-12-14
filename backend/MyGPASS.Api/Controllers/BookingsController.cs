@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using MyGPASS.Api.DTOs.Bookings;
 using MyGPASS.Api.Extensions;
-using MyGPASS.Api.Security;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,15 +18,6 @@ public class BookingsController : ControllerBase
     public BookingsController(IBookingService bookingService)
     {
         _bookingService = bookingService;
-    }
-
-    [HttpGet]
-    [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<IReadOnlyList<BookingResponseDto>>> GetBookings()
-    {
-        var bookings = await _bookingService.GetBookingsAsync();
-
-        return Ok(bookings);
     }
 
     [HttpGet("mine")]
