@@ -21,6 +21,8 @@ public static class SecurityExtensions
     public const string AuthResetPasswordRateLimitPolicy = "AuthResetPassword";
     public const string AuthVerifyEmailRateLimitPolicy = "AuthVerifyEmail";
     public const string GuestBookingCreateRateLimitPolicy = "GuestBookingCreate";
+    public const string GuestPaymentConfirmRateLimitPolicy = "GuestPaymentConfirm";
+    public const string GuestQRCodeRateLimitPolicy = "GuestQRCode";
 
     public static IServiceCollection AddApiSecurity(
         this IServiceCollection services,
@@ -135,6 +137,16 @@ public static class SecurityExtensions
                 GuestBookingCreateRateLimitPolicy,
                 permitLimit: 10,
                 window: TimeSpan.FromHours(1));
+            AddPolicy(
+                options,
+                GuestPaymentConfirmRateLimitPolicy,
+                permitLimit: 10,
+                window: TimeSpan.FromMinutes(15));
+            AddPolicy(
+                options,
+                GuestQRCodeRateLimitPolicy,
+                permitLimit: 30,
+                window: TimeSpan.FromMinutes(15));
         });
 
         return services;

@@ -1,7 +1,9 @@
 using MyGPASS.Api.DTOs.QRCodes;
+using MyGPASS.Api.Extensions;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace MyGPASS.Api.Controllers;
@@ -43,6 +45,7 @@ public class QRCodesController : ControllerBase
 
     [HttpGet("guest/booking/{bookingId:long}")]
     [AllowAnonymous]
+    [EnableRateLimiting(SecurityExtensions.GuestQRCodeRateLimitPolicy)]
     public async Task<ActionResult<IReadOnlyList<QRCodeResponseDto>>> GetGuestQRCodes(
         long bookingId,
         [FromHeader(Name = "X-Guest-Access-Token")] string? guestAccessToken)
