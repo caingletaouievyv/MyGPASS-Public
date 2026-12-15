@@ -144,6 +144,14 @@ The public project includes or is structured around:
 
 No credentials, secrets, private infrastructure details, or internal production configuration are included in this public repository.
 
+### Application logging
+
+The API includes code-level logging for authentication, booking creation, and payment events. Structured events use UTC timestamps and include relevant event outcomes and transaction/resource identifiers where applicable.
+
+The request-logging middleware records the HTTP method, request path (without query-string values), response status, duration, trace ID, and authenticated numeric user ID when available. It does not capture request bodies or log authorization/cookie headers.
+
+Azure telemetry ingestion, App Service logging switches, retention, access permissions, and host clock synchronization are deployment/infrastructure settings. They are not asserted by this public source snapshot. Internal TPSA evidence packages and Azure screenshots are intentionally kept outside this public repository.
+
 ## Tech Stack
 
 | Layer | Technology |
