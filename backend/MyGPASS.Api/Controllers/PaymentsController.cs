@@ -1,7 +1,9 @@
 using MyGPASS.Api.DTOs.Payments;
+using MyGPASS.Api.Extensions;
 using MyGPASS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace MyGPASS.Api.Controllers;
@@ -40,6 +42,7 @@ public class PaymentsController : ControllerBase
 
     [HttpPost("{paymentId:long}/guest-demo-confirm")]
     [AllowAnonymous]
+    [EnableRateLimiting(SecurityExtensions.GuestPaymentConfirmRateLimitPolicy)]
     public async Task<ActionResult<PaymentResponseDto>> DemoConfirmGuestPayment(
         long paymentId,
         [FromHeader(Name = "X-Guest-Access-Token")] string? guestAccessToken)

@@ -204,6 +204,18 @@ public class AuthenticationRateLimitingTests
         AssertPolicy(typeof(BookingsController), nameof(BookingsController.CreateGuestBooking), SecurityExtensions.GuestBookingCreateRateLimitPolicy);
     }
 
+    [Fact]
+    public void PaymentsController_UsesNamedPolicyForGuestDemoConfirm()
+    {
+        AssertPolicy(typeof(PaymentsController), nameof(PaymentsController.DemoConfirmGuestPayment), SecurityExtensions.GuestPaymentConfirmRateLimitPolicy);
+    }
+
+    [Fact]
+    public void QRCodesController_UsesNamedPolicyForGuestQrRetrieval()
+    {
+        AssertPolicy(typeof(QRCodesController), nameof(QRCodesController.GetGuestQRCodes), SecurityExtensions.GuestQRCodeRateLimitPolicy);
+    }
+
     private static void AssertPolicy(Type controllerType, string methodName, string expectedPolicy)
     {
         var method = controllerType.GetMethod(methodName);
