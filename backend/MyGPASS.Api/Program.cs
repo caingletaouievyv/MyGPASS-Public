@@ -18,6 +18,7 @@ builder.Services.Configure<GCashOptions>(builder.Configuration.GetSection("GCash
 
 var app = builder.Build();
 
+app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 

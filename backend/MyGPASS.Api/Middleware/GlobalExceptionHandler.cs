@@ -17,7 +17,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        _logger.LogError(exception, "Unhandled exception for {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+        _logger.LogError(
+            "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Method={Method} Path={Path} StatusCode={StatusCode} ExceptionType={ExceptionType} TraceId={TraceId} Utc={UtcNow}",
+            "UnhandledException",
+            "Failed",
+            "UnhandledException",
+            httpContext.Request.Method,
+            httpContext.Request.Path.Value,
+            StatusCodes.Status500InternalServerError,
+            exception.GetType().Name,
+            httpContext.TraceIdentifier,
+            DateTime.UtcNow);
 
         var problem = new ProblemDetails
         {

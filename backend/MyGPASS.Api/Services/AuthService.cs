@@ -114,7 +114,9 @@ public class AuthService : IAuthService
 
         if (!emailSent)
         {
-            _logger.LogWarning("Failed to send verification email to user {UserId}", user.UserId);
+            _logger.LogWarning(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} ActorUserId={ActorUserId} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "SendVerificationEmail", "Failed", "EmailNotSent", user.UserId, user.UserId, DateTime.UtcNow);
         }
 
         _logger.LogInformation(
@@ -236,19 +238,25 @@ public class AuthService : IAuthService
 
             if (verificationToken is null)
             {
-                _logger.LogWarning("Invalid or already-used email verification token attempted");
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                    "VerifyEmail", "Failed", "InvalidOrUsedToken", DateTime.UtcNow);
                 return false;
             }
 
             if (verificationToken.ExpiresAt < DateTime.UtcNow)
             {
-                _logger.LogWarning("Expired email verification token attempted for user {UserId}", verificationToken.UserId);
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "VerifyEmail", "Failed", "ExpiredToken", verificationToken.UserId, DateTime.UtcNow);
                 return false;
             }
 
             if (verificationToken.User is null)
             {
-                _logger.LogError("User not found for email verification token {TokenId}", verificationToken.EmailVerificationTokenId);
+                _logger.LogError(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "VerifyEmail", "Failed", "UserNotFound", verificationToken.UserId, DateTime.UtcNow);
                 return false;
             }
 
@@ -257,12 +265,16 @@ public class AuthService : IAuthService
             verificationToken.User.UpdatedAt = DateTime.UtcNow;
             await _dbContext.SaveChangesAsync();
 
-            _logger.LogInformation("Email verified for user {UserId}", verificationToken.UserId);
+            _logger.LogInformation(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "VerifyEmail", "Success", "EmailVerified", verificationToken.UserId, DateTime.UtcNow);
             return true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error during email verification");
+            _logger.LogError(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                "VerifyEmail", "Failed", "UnexpectedError", DateTime.UtcNow);
             return false;
         }
     }
@@ -279,7 +291,9 @@ public class AuthService : IAuthService
 
             if (user is null)
             {
-                _logger.LogInformation("Forgot password requested for unknown account");
+                _logger.LogInformation(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                    "ForgotPassword", "Failed", "UnknownAccount", DateTime.UtcNow);
                 return;
             }
 
@@ -309,13 +323,23 @@ public class AuthService : IAuthService
 
             if (!emailSent)
             {
-                _logger.LogWarning("Failed to send password reset email to user {UserId}", user.UserId);
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "SendPasswordResetEmail", "Failed", "EmailNotSent", user.UserId, DateTime.UtcNow);
+            }
+            else
+            {
+                _logger.LogInformation(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "ForgotPassword", "Success", "ResetRequested", user.UserId, DateTime.UtcNow);
             }
 
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error during forgot password process");
+            _logger.LogError(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                "ForgotPassword", "Failed", "UnexpectedError", DateTime.UtcNow);
         }
     }
 
@@ -335,19 +359,25 @@ public class AuthService : IAuthService
 
             if (resetToken is null)
             {
-                _logger.LogWarning("Invalid or already-used password reset token attempted");
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                    "ResetPassword", "Failed", "InvalidOrUsedToken", DateTime.UtcNow);
                 return false;
             }
 
             if (resetToken.ExpiresAt < DateTime.UtcNow)
             {
-                _logger.LogWarning("Expired password reset token attempted for user {UserId}", resetToken.UserId);
+                _logger.LogWarning(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "ResetPassword", "Failed", "ExpiredToken", resetToken.UserId, DateTime.UtcNow);
                 return false;
             }
 
             if (resetToken.User is null)
             {
-                _logger.LogError("User not found for password reset token {TokenId}", resetToken.PasswordResetTokenId);
+                _logger.LogError(
+                    "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                    "ResetPassword", "Failed", "UserNotFound", resetToken.UserId, DateTime.UtcNow);
                 return false;
             }
 
@@ -358,12 +388,16 @@ public class AuthService : IAuthService
 
             await _dbContext.SaveChangesAsync();
 
-            _logger.LogInformation("Password reset successfully for user {UserId}", resetToken.UserId);
+            _logger.LogInformation(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} TargetUserId={TargetUserId} Utc={UtcNow}",
+                "ResetPassword", "Success", "PasswordReset", resetToken.UserId, DateTime.UtcNow);
             return true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error during password reset");
+            _logger.LogError(
+                "Action={Action} Outcome={Outcome} ReasonCode={ReasonCode} Utc={UtcNow}",
+                "ResetPassword", "Failed", "UnexpectedError", DateTime.UtcNow);
             return false;
         }
     }
